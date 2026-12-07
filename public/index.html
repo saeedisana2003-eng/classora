@@ -1,196 +1,175 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Classora — کلاس آنلاین</title>
+<title>Classora</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 
-<!-- Landing -->
 <section id="landing" class="view">
-    <header class="topbar">
-        <div class="brand"><span class="logo">🎧</span> Classora</div>
-        <div class="topbar-actions">
-            <button class="btn btn-ghost" data-go="teacherLogin">ورود معلم</button>
-            <button class="btn btn-primary" data-go="studentLogin">ورود دانش‌آموز</button>
-        </div>
-    </header>
+    <div class="corner-tools">
+        <button class="tool-btn lang-btn" data-lang-toggle>English</button>
+        <button class="tool-btn" data-theme-toggle title="Theme">☀️</button>
+    </div>
     <div class="hero">
-        <h1>کلاس آنلاین، ساده و امن</h1>
-        <p>Classora یک پلتفرم کلاس آنلاین صوتی برای مدرسه‌هاست: چت عمومی، اشتراک فایل و گفت‌وگوی صوتی زنده — هر کلاس در محیط جداگانه خودش.</p>
+        <div class="brand big">🎧 Classora</div>
         <div class="hero-actions">
-            <button class="btn btn-primary btn-lg" data-go="teacherLogin">من معلمم</button>
-            <button class="btn btn-outline btn-lg" data-go="studentLogin">من دانش‌آموزم</button>
+            <button class="btn btn-primary btn-lg" data-go="teacherLogin" data-i18n="teacher">معلم</button>
+            <button class="btn btn-outline btn-lg" data-go="studentLogin" data-i18n="student">دانش‌آموز</button>
         </div>
     </div>
-    <div class="features">
-        <div class="card feature"><div class="feature-icon">🎙️</div><h3>کلاس صوتی</h3><p>گفت‌وگوی صوتی زنده بدون ویدیو؛ دانش‌آموز با اجازه معلم صحبت می‌کند.</p></div>
-        <div class="card feature"><div class="feature-icon">💬</div><h3>چت عمومی</h3><p>چت زنده مخصوص همان کلاس، با امکان حذف پیام توسط معلم.</p></div>
-        <div class="card feature"><div class="feature-icon">📁</div><h3>اشتراک فایل</h3><p>آپلود و دانلود PDF، عکس و فایل‌های Word و PowerPoint در هر کلاس.</p></div>
-        <div class="card feature"><div class="feature-icon">🔒</div><h3>کلاس‌های جدا</h3><p>هر کلاس لینک دعوت خودش را دارد و از بقیه کلاس‌ها کاملاً جداست.</p></div>
-    </div>
-    <footer class="site-footer">ساخته شده توسط سنا سعیدی</footer>
+    <footer class="site-footer">Made by Sana Saeedi</footer>
 </section>
 
-<!-- Teacher login -->
 <section id="teacherLogin" class="view hidden">
+    <div class="corner-tools">
+        <button class="tool-btn lang-btn" data-lang-toggle>English</button>
+        <button class="tool-btn" data-theme-toggle title="Theme">☀️</button>
+    </div>
     <div class="auth-wrap">
         <div class="card auth-card">
-            <div class="brand center"><span class="logo">🎧</span> Classora</div>
-            <h2>ورود معلم</h2>
-            <label>نام شما
-                <input id="teacherName" type="text" placeholder="مثلاً خانم سعیدی">
-            </label>
-            <label>رمز معلم
-                <input id="teacherPassword" type="password" placeholder="رمز معلم را وارد کن">
-            </label>
+            <div class="brand center">🎧 Classora</div>
+            <h2 data-i18n="teacherLogin">ورود معلم</h2>
+            <input id="teacherName" type="text" data-i18n-ph="yourName" placeholder="نام شما">
+            <input id="teacherPassword" type="password" data-i18n-ph="teacherPassword" placeholder="رمز معلم">
             <p id="teacherError" class="error hidden"></p>
-            <button id="teacherLoginBtn" class="btn btn-primary btn-block">ورود به داشبورد</button>
-            <button class="btn btn-ghost btn-block" data-go="landing">بازگشت</button>
+            <button id="teacherLoginBtn" class="btn btn-primary btn-block" data-i18n="login">ورود</button>
+            <button class="btn btn-ghost btn-block" data-go="landing" data-i18n="back">بازگشت</button>
         </div>
     </div>
+    <footer class="site-footer">Made by Sana Saeedi</footer>
 </section>
 
-<!-- Student login -->
 <section id="studentLogin" class="view hidden">
+    <div class="corner-tools">
+        <button class="tool-btn lang-btn" data-lang-toggle>English</button>
+        <button class="tool-btn" data-theme-toggle title="Theme">☀️</button>
+    </div>
     <div class="auth-wrap">
         <div class="card auth-card">
-            <div class="brand center"><span class="logo">🎧</span> Classora</div>
-            <h2>ورود دانش‌آموز</h2>
-            <p id="inviteInfo" class="muted hidden"></p>
-            <label>نام شما
-                <input id="studentName" type="text" placeholder="نام و نام خانوادگی">
-            </label>
-            <label id="codeLabel">کد کلاس یا لینک دعوت
-                <input id="classCode" type="text" placeholder="مثلاً ABC234 یا لینک کلاس">
-            </label>
+            <div class="brand center">🎧 Classora</div>
+            <h2 data-i18n="studentLogin">ورود دانش‌آموز</h2>
+            <p id="inviteInfo" class="invite-info hidden"></p>
+            <input id="studentName" type="text" data-i18n-ph="yourName" placeholder="نام شما">
+            <input id="classCode" type="text" data-i18n-ph="classCode" placeholder="کد کلاس یا لینک دعوت">
             <p id="studentError" class="error hidden"></p>
-            <button id="studentJoinBtn" class="btn btn-primary btn-block">ورود به کلاس</button>
-            <button class="btn btn-ghost btn-block" data-go="landing">بازگشت</button>
+            <button id="studentJoinBtn" class="btn btn-primary btn-block" data-i18n="join">ورود به کلاس</button>
+            <button class="btn btn-ghost btn-block" data-go="landing" data-i18n="back">بازگشت</button>
         </div>
     </div>
+    <footer class="site-footer">Made by Sana Saeedi</footer>
 </section>
 
-<!-- Teacher dashboard -->
 <section id="dashboard" class="view hidden">
     <header class="topbar">
-        <div class="brand"><span class="logo">🎧</span> Classora</div>
+        <div class="brand">🎧 Classora</div>
         <div class="topbar-actions">
             <span id="teacherHello" class="muted"></span>
-            <button id="logoutBtn" class="btn btn-ghost">خروج</button>
+            <button class="tool-btn lang-btn" data-lang-toggle>English</button>
+            <button class="tool-btn" data-theme-toggle title="Theme">☀️</button>
+            <button id="logoutBtn" class="btn btn-ghost" data-i18n="logout">خروج</button>
         </div>
     </header>
     <main class="page">
         <div class="page-head">
-            <div>
-                <h2>کلاس‌های من</h2>
-                <p id="adminStats" class="muted"></p>
-            </div>
-            <button id="newClassBtn" class="btn btn-primary">+ ساخت کلاس جدید</button>
+            <h2 data-i18n="myClasses">کلاس‌های من</h2>
+            <button id="newClassBtn" class="btn btn-primary" data-i18n="newClass">+ کلاس جدید</button>
         </div>
         <div id="classGrid" class="class-grid"></div>
-        <p id="noClasses" class="muted center hidden">هنوز کلاسی نساخته‌ای. با دکمه «ساخت کلاس جدید» اولین کلاست را بساز.</p>
     </main>
-    <footer class="site-footer">ساخته شده توسط سنا سعیدی</footer>
+    <footer class="site-footer">Made by Sana Saeedi</footer>
 </section>
 
-<!-- Create / edit class modal -->
 <div id="classModal" class="modal hidden">
     <div class="card modal-card">
-        <h3 id="classModalTitle">کلاس جدید</h3>
-        <label>نام کلاس *
-            <input id="cfTitle" type="text" placeholder="مثلاً ریاضی هفتم — گروه الف">
-        </label>
-        <label>درس
-            <input id="cfSubject" type="text" placeholder="مثلاً ریاضی">
-        </label>
-        <label>توضیحات
-            <textarea id="cfDescription" rows="2" placeholder="توضیح کوتاه (اختیاری)"></textarea>
-        </label>
-        <div class="form-row">
-            <label>پایه
-                <input id="cfGrade" type="text" placeholder="اختیاری">
-            </label>
-            <label>ظرفیت
-                <input id="cfCapacity" type="number" min="1" placeholder="اختیاری">
-            </label>
-        </div>
-        <div class="form-row">
-            <label>شروع
-                <input id="cfStart" type="datetime-local">
-            </label>
-            <label>پایان
-                <input id="cfEnd" type="datetime-local">
-            </label>
-        </div>
+        <h3 id="classModalTitle"></h3>
+        <input id="cfTitle" type="text" data-i18n-ph="className" placeholder="نام کلاس">
+        <input id="cfSubject" type="text" data-i18n-ph="subject" placeholder="درس">
+        <input id="cfGrade" type="text" data-i18n-ph="grade" placeholder="پایه">
+        <input id="cfCapacity" type="number" min="1" data-i18n-ph="capacity" placeholder="ظرفیت">
         <p id="classFormError" class="error hidden"></p>
         <div class="modal-actions">
-            <button id="classSaveBtn" class="btn btn-primary">ذخیره</button>
-            <button id="classCancelBtn" class="btn btn-ghost">انصراف</button>
+            <button id="classSaveBtn" class="btn btn-primary" data-i18n="save">ذخیره</button>
+            <button id="classCancelBtn" class="btn btn-ghost" data-i18n="cancel">انصراف</button>
         </div>
     </div>
 </div>
 
-<!-- Classroom -->
 <section id="classroom" class="view hidden">
-    <header class="topbar">
-        <div class="brand"><span class="logo">🎧</span> Classora</div>
-        <div class="class-head">
-            <h2 id="roomTitle"></h2>
-            <span id="roomMeta" class="muted"></span>
-        </div>
-        <div class="topbar-actions">
-            <span id="connStatus" class="conn">● وصل</span>
-            <button id="leaveBtn" class="btn btn-danger-ghost">خروج از کلاس</button>
+    <header class="toolbar">
+        <span id="roomTitle" class="room-title"></span>
+        <span id="connStatus" class="conn">●</span>
+        <div class="toolbar-tools">
+            <button id="micBtn" class="tool-btn mic off" data-i18n-title="mic" title="میکروفن">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/><line class="slash" x1="4" y1="4" x2="20" y2="20" stroke-width="2.5"/></svg>
+            </button>
+            <button id="handBtn" class="tool-btn hidden" data-i18n-title="raiseHand" title="دست بلند کردن">✋</button>
+            <label class="tool-btn" data-i18n-title="uploadFile" title="آپلود فایل">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <input id="fileInput" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.ppt,.pptx" hidden>
+            </label>
+            <span class="sep"></span>
+            <button id="modeFileBtn" class="tool-btn teacher-only" data-i18n-title="file" title="فایل">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+            </button>
+            <button id="modeWhiteBtn" class="tool-btn teacher-only" data-i18n-title="whiteboard" title="تخته سفید">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="1" fill="#ffffff" stroke="#94a3b8"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><path d="M7 10h6" stroke="#16a34a"/><path d="M7 13h4" stroke="#2563eb"/></svg>
+            </button>
+            <button id="modeBlackBtn" class="tool-btn teacher-only" data-i18n-title="blackboard" title="تخته سیاه">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="1" fill="#0f1f38" stroke="#64748b"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><path d="M7 10h6" stroke="#ffffff"/><path d="M7 13h4" stroke="#ffffff"/></svg>
+            </button>
+            <label class="tool-btn teacher-only" data-i18n-title="pen" title="مداد">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                <input id="penColor" type="color" value="#e53935">
+            </label>
+            <button id="clearBtn" class="tool-btn teacher-only" data-i18n-title="clearBoard" title="پاک کردن تخته">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+            </button>
+            <span class="sep"></span>
+            <button id="muteChatBtn" class="tool-btn teacher-only" data-i18n-title="closeChat" title="بستن چت">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line class="slash" x1="4" y1="4" x2="20" y2="20" stroke-width="2.5"/></svg>
+            </button>
+            <button class="tool-btn lang-btn" data-lang-toggle>English</button>
+            <button class="tool-btn" data-theme-toggle title="Theme">☀️</button>
+            <button id="leaveBtn" class="tool-btn leave" data-i18n-title="leave" title="خروج از کلاس">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </button>
         </div>
     </header>
 
     <main class="room">
-        <aside class="panel people-panel">
-            <h3>افراد کلاس <span id="peopleCount" class="muted"></span></h3>
-            <ul id="peopleList" class="people"></ul>
-            <div class="audio-box">
-                <button id="micBtn" class="btn btn-mic off">🎙️ میکروفن خاموش</button>
-                <button id="handBtn" class="btn btn-outline hidden">✋ درخواست صحبت</button>
-                <p id="micHint" class="muted small"></p>
-            </div>
-        </aside>
-
-        <section class="panel chat-panel">
-            <h3>چت کلاس</h3>
-            <div id="chatBox" class="chat-box"></div>
-            <div class="chat-input">
-                <input id="chatText" type="text" placeholder="پیام بنویس…">
-                <button id="sendBtn" class="btn btn-primary">ارسال</button>
-            </div>
-        </section>
-
-        <aside class="panel files-panel">
-            <h3>فایل‌های کلاس</h3>
-            <div id="dropZone" class="drop-zone">
-                فایل را اینجا بکش یا کلیک کن
-                <span class="muted small">PDF، عکس، Word، PowerPoint — تا ۱۰ مگابایت</span>
-                <input id="fileInput" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.ppt,.pptx" hidden>
+        <section class="board-area">
+            <div id="boardWrap">
+                <img id="boardImage" alt="">
+                <iframe id="boardFrame" class="hidden" title="file"></iframe>
+                <div id="boardFileName" class="board-file-name hidden"></div>
+                <canvas id="board"></canvas>
             </div>
             <div id="uploadProgress" class="progress hidden"><div id="uploadBar"></div></div>
-            <ul id="fileList" class="files"></ul>
+            <div id="fileBar" class="file-bar"></div>
+        </section>
+
+        <aside class="sidebar">
+            <div class="panel people-panel">
+                <h3><span data-i18n="people">افراد کلاس</span> <span id="peopleCount" class="muted"></span></h3>
+                <ul id="peopleList" class="people"></ul>
+            </div>
+            <div class="panel chat-panel">
+                <h3 data-i18n="chat">چت</h3>
+                <div id="chatBox" class="chat-box"></div>
+                <div class="chat-input">
+                    <input id="chatText" type="text" data-i18n-ph="writeMessage" placeholder="پیام بنویس…">
+                    <button id="sendBtn" class="tool-btn send" data-i18n-title="send" title="ارسال">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    </button>
+                </div>
+            </div>
         </aside>
     </main>
-    <footer class="site-footer">ساخته شده توسط سنا سعیدی</footer>
+    <footer class="site-footer">Made by Sana Saeedi</footer>
 </section>
-
-<!-- File preview modal -->
-<div id="previewModal" class="modal hidden">
-    <div class="card preview-card">
-        <div class="preview-head">
-            <h3 id="previewTitle"></h3>
-            <button id="previewClose" class="btn btn-ghost">بستن</button>
-        </div>
-        <div id="previewBody" class="preview-body"></div>
-    </div>
-</div>
 
 <p id="toast" class="toast hidden"></p>
 

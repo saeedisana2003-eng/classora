@@ -156,7 +156,11 @@ app.post('/api/classes', requireTeacher, (req, res) => {
         createdAt: new Date().toISOString(),
         messages: [],
         files: new Map(),
-        participants: new Map() // socketId -> { name, role, micOn, handRaised, canSpeak }
+        chatMuted: false,
+        boardMode: 'file', // file | whiteboard | blackboard
+        lines: { file: [], whiteboard: [], blackboard: [] },
+        currentFile: null,
+        participants: new Map() // socketId -> { name, role, micOn, handRaised }
     };
     classes.set(cls.id, cls);
     res.status(201).json({ class: publicClass(cls) });
@@ -304,7 +308,11 @@ app.post('/api/classes/:id/files', requireMember, upload.single('file'), (req, r
         uploadedAt: new Date().toISOString()
     };
     req.cls.files.set(file.id, file);
+    req.cls.currentFile = publicFile(file);
+    req.cls.boardMode = 'file';
     io.to(roomName(req.cls.id)).emit('file-added', publicFile(file));
+    io.to(roomName(req.cls.id)).emit('file-shared', publicFile(file));
+    io.to(roomName(req.cls.id)).emit('board-mode', 'file');
     res.status(201).json({ file: publicFile(file) });
 });
 
@@ -338,7 +346,7 @@ app.get('/class/:id', (req, res) => {
 function participantList(cls) {
     return [...cls.participants.entries()].map(([id, p]) => ({
         id, name: p.name, role: p.role, micOn: p.micOn,
-        handRaised: p.handRaised, canSpeak: p.canSpeak
+        handRaised: p.handRaised
     }));
 }
 function broadcastParticipants(cls) {
@@ -354,10 +362,10 @@ io.on('connection', (socket) => {
     const teacher = teacherSessions.get(token);
     const student = studentSessions.get(token);
     if (teacher) {
-        me = { name: teacher.name, role: 'teacher', micOn: false, handRaised: false, canSpeak: true };
+        me = { name: teacher.name, role: 'teacher', micOn: false, handRaised: false };
     } else if (student && student.classId === cls.id) {
         // A student token only ever opens its own class.
-        me = { name: student.name, role: 'student', micOn: false, handRaised: false, canSpeak: false };
+        me = { name: student.name, role: 'student', micOn: false, handRaised: false };
     }
     if (!me) { socket.emit('join-error', 'اجازه ورود به این کلاس را نداری.'); socket.disconnect(true); return; }
     if (!cls.active && me.role !== 'teacher') {
@@ -370,15 +378,20 @@ io.on('connection', (socket) => {
     socket.join(roomName(cls.id));
     socket.emit('joined', {
         class: publicClass(cls),
-        you: { id: socket.id, name: me.name, role: me.role, canSpeak: me.canSpeak },
+        you: { id: socket.id, name: me.name, role: me.role },
         messages: cls.messages,
-        files: [...cls.files.values()].map(publicFile)
+        files: [...cls.files.values()].map(publicFile),
+        chatMuted: cls.chatMuted,
+        boardMode: cls.boardMode,
+        lines: cls.lines,
+        currentFile: cls.currentFile
     });
     broadcastParticipants(cls);
 
     // Public chat (this class only)
     let lastMessageAt = 0;
     socket.on('chat-message', (text) => {
+        if (cls.chatMuted && me.role !== 'teacher') return;
         const now = Date.now();
         if (now - lastMessageAt < 500) return; // gentle rate limit
         lastMessageAt = now;
@@ -402,19 +415,16 @@ io.on('connection', (socket) => {
         }
     });
 
-    // Speaking permission: students raise a hand, the teacher decides.
+    // Teacher: close/open the chat for students.
+    socket.on('toggle-chat-mute', () => {
+        if (me.role !== 'teacher') return;
+        cls.chatMuted = !cls.chatMuted;
+        io.to(roomName(cls.id)).emit('chat-muted', cls.chatMuted);
+    });
+
+    // Raised hand is only an indicator; students may speak freely.
     socket.on('raise-hand', (raised) => {
         me.handRaised = !!raised;
-        broadcastParticipants(cls);
-    });
-    socket.on('speaking-decision', (data) => {
-        if (me.role !== 'teacher' || !data) return;
-        const target = cls.participants.get(data.id);
-        if (!target || target.role !== 'student') return;
-        target.canSpeak = !!data.approved;
-        target.handRaised = false;
-        if (!target.canSpeak) target.micOn = false;
-        io.to(data.id).emit('speaking-decision', { approved: target.canSpeak });
         broadcastParticipants(cls);
     });
     socket.on('mute-participant', (targetId) => {
@@ -426,14 +436,50 @@ io.on('connection', (socket) => {
         broadcastParticipants(cls);
     });
 
+    // Teacher: remove a student from the class.
+    socket.on('kick-user', (targetId) => {
+        if (me.role !== 'teacher') return;
+        const target = cls.participants.get(targetId);
+        const targetSocket = io.sockets.sockets.get(targetId);
+        if (!target || target.role !== 'student' || !targetSocket) return;
+        cls.participants.delete(targetId);
+        targetSocket.emit('kicked');
+        targetSocket.leave(roomName(cls.id));
+        socket.to(roomName(cls.id)).emit('voice-peer-left', { id: targetId });
+        broadcastParticipants(cls);
+        targetSocket.disconnect(true);
+    });
+
+    // Board: file / whiteboard / blackboard. Only the teacher switches
+    // the board and draws; every class keeps its own lines.
+    socket.on('set-board-mode', (mode) => {
+        if (me.role !== 'teacher') return;
+        if (!['file', 'whiteboard', 'blackboard'].includes(mode)) return;
+        cls.boardMode = mode;
+        io.to(roomName(cls.id)).emit('board-mode', mode);
+    });
+    socket.on('draw', (line) => {
+        if (me.role !== 'teacher' || !line) return;
+        const clean = {
+            x0: Number(line.x0), y0: Number(line.y0),
+            x1: Number(line.x1), y1: Number(line.y1),
+            color: String(line.color || '#e53935').slice(0, 20)
+        };
+        if ([clean.x0, clean.y0, clean.x1, clean.y1].some((n) => !Number.isFinite(n))) return;
+        cls.lines[cls.boardMode].push(clean);
+        if (cls.lines[cls.boardMode].length > 2000) cls.lines[cls.boardMode].shift();
+        socket.to(roomName(cls.id)).emit('draw', clean);
+    });
+    socket.on('clear-board', () => {
+        if (me.role !== 'teacher') return;
+        cls.lines[cls.boardMode] = [];
+        io.to(roomName(cls.id)).emit('clear-board', cls.boardMode);
+    });
+
     // Audio signaling (WebRTC mesh, audio only). The server only relays
     // signals inside this class room; audio flows browser to browser and
     // is never recorded or stored.
     socket.on('voice-join', () => {
-        if (me.role === 'student' && !me.canSpeak) {
-            socket.emit('speaking-denied');
-            return;
-        }
         me.micOn = true;
         const peers = [...cls.participants.entries()]
             .filter(([id]) => id !== socket.id)

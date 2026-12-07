@@ -1,18 +1,115 @@
-// Classora client: landing, teacher dashboard, student entry,
-// isolated classroom (public chat, files, audio-only WebRTC).
-// Nothing is saved in the browser: tokens live only in memory.
+// Classora client. Nothing is saved in the browser.
+
+const STR = {
+    fa: {
+        teacher: 'معلم', student: 'دانش‌آموز',
+        teacherLogin: 'ورود معلم', studentLogin: 'ورود دانش‌آموز',
+        yourName: 'نام شما', teacherPassword: 'رمز معلم',
+        classCode: 'کد کلاس یا لینک دعوت',
+        login: 'ورود', join: 'ورود به کلاس', back: 'بازگشت', logout: 'خروج',
+        myClasses: 'کلاس‌های من', newClass: '+ کلاس جدید',
+        className: 'نام کلاس', subject: 'درس', grade: 'پایه', capacity: 'ظرفیت',
+        save: 'ذخیره', cancel: 'انصراف', editClass: 'ویرایش کلاس',
+        enter: 'ورود', copyLink: 'کپی لینک', share: 'اشتراک‌گذاری',
+        edit: 'ویرایش', closeClass: 'بستن کلاس', openClass: 'باز کردن کلاس',
+        delete: 'حذف', active: 'فعال', closed: 'بسته',
+        code: 'کد کلاس', inClass: 'نفر در کلاس',
+        mic: 'میکروفن', raiseHand: 'دست بلند کردن', uploadFile: 'آپلود فایل',
+        file: 'فایل', whiteboard: 'تخته سفید', blackboard: 'تخته سیاه',
+        pen: 'مداد', clearBoard: 'پاک کردن تخته', closeChat: 'بستن چت',
+        openChat: 'باز کردن چت', leave: 'خروج از کلاس',
+        people: 'افراد کلاس', chat: 'چت', writeMessage: 'پیام بنویس…', send: 'ارسال',
+        muteStudent: 'بستن میکروفن دانش‌آموز', kickStudent: 'خارج کردن از کلاس',
+        download: 'دانلود', view: 'نمایش',
+        linkCopied: 'لینک دعوت کپی شد ✅',
+        classCreated: 'کلاس ساخته شد ✅',
+        fileUploaded: 'فایل آپلود شد ✅',
+        micDenied: 'میکروفن در دسترس نیست.',
+        kicked: 'معلم تو را از کلاس خارج کرد.',
+        forceMuted: 'معلم میکروفنت را بست.',
+        chatClosed: 'چت بسته شد.', chatOpened: 'چت باز شد.',
+        classDeleted: 'این کلاس حذف شد.',
+        confirmDeleteClass: 'این کلاس حذف شود؟',
+        confirmDeleteFile: 'این فایل حذف شود؟',
+        hello: 'سلام '
+    },
+    en: {
+        teacher: 'Teacher', student: 'Student',
+        teacherLogin: 'Teacher Login', studentLogin: 'Student Login',
+        yourName: 'Your name', teacherPassword: 'Teacher password',
+        classCode: 'Class code or invite link',
+        login: 'Login', join: 'Join class', back: 'Back', logout: 'Logout',
+        myClasses: 'My Classes', newClass: '+ New Class',
+        className: 'Class name', subject: 'Subject', grade: 'Grade', capacity: 'Capacity',
+        save: 'Save', cancel: 'Cancel', editClass: 'Edit Class',
+        enter: 'Enter', copyLink: 'Copy link', share: 'Share',
+        edit: 'Edit', closeClass: 'Close class', openClass: 'Open class',
+        delete: 'Delete', active: 'Active', closed: 'Closed',
+        code: 'Class code', inClass: 'in class',
+        mic: 'Microphone', raiseHand: 'Raise hand', uploadFile: 'Upload file',
+        file: 'File', whiteboard: 'Whiteboard', blackboard: 'Blackboard',
+        pen: 'Pen', clearBoard: 'Clear board', closeChat: 'Close chat',
+        openChat: 'Open chat', leave: 'Leave class',
+        people: 'People', chat: 'Chat', writeMessage: 'Write a message…', send: 'Send',
+        muteStudent: 'Mute student', kickStudent: 'Remove from class',
+        download: 'Download', view: 'View',
+        linkCopied: 'Invite link copied ✅',
+        classCreated: 'Class created ✅',
+        fileUploaded: 'File uploaded ✅',
+        micDenied: 'Microphone not available.',
+        kicked: 'The teacher removed you from the class.',
+        forceMuted: 'The teacher muted your microphone.',
+        chatClosed: 'Chat closed.', chatOpened: 'Chat opened.',
+        classDeleted: 'This class was deleted.',
+        confirmDeleteClass: 'Delete this class?',
+        confirmDeleteFile: 'Delete this file?',
+        hello: 'Hello '
+    }
+};
+
+let lang = 'fa';
+let theme = 'light';
+function t(key) { return (STR[lang] && STR[lang][key]) || STR.en[key] || key; }
+
+function applyLang() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-lang-toggle]').forEach((el) => {
+        el.textContent = lang === 'fa' ? 'English' : 'فارسی';
+    });
+    if (state.teacherName) $('teacherHello').textContent = t('hello') + state.teacherName;
+    renderClassGrid();
+    renderPeople();
+    updateChatMuteUi();
+}
+function applyTheme() {
+    document.documentElement.dataset.theme = theme;
+    document.querySelectorAll('[data-theme-toggle]').forEach((el) => {
+        el.textContent = theme === 'light' ? '🌙' : '☀️';
+    });
+}
+document.querySelectorAll('[data-lang-toggle]').forEach((el) =>
+    el.addEventListener('click', () => { lang = lang === 'fa' ? 'en' : 'fa'; applyLang(); }));
+document.querySelectorAll('[data-theme-toggle]').forEach((el) =>
+    el.addEventListener('click', () => { theme = theme === 'light' ? 'dark' : 'light'; applyTheme(); }));
 
 const state = {
     teacherToken: null,
     teacherName: '',
     classes: [],
     editingClassId: null,
-    inviteClassId: null, // from /class/<id>
+    inviteClassId: null,
     socket: null,
-    myToken: null, // teacher or student token for the current class
+    myToken: null,
     myClass: null,
-    me: null, // { id, name, role, canSpeak }
-    people: []
+    me: null,
+    people: [],
+    files: [],
+    currentFile: null,
+    chatMuted: false
 };
 
 const $ = (id) => document.getElementById(id);
@@ -21,9 +118,8 @@ function showView(id) {
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('hidden', v.id !== id));
     window.scrollTo(0, 0);
 }
-document.querySelectorAll('[data-go]').forEach((btn) => {
-    btn.addEventListener('click', () => showView(btn.dataset.go));
-});
+document.querySelectorAll('[data-go]').forEach((btn) =>
+    btn.addEventListener('click', () => showView(btn.dataset.go)));
 
 let toastTimer = null;
 function toast(text) {
@@ -44,15 +140,12 @@ async function api(path, options = {}, token = state.teacherToken) {
         }
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'خطایی پیش آمد.');
+    if (!res.ok) throw new Error(data.error || 'Error');
     return data;
 }
+function inviteLink(cls) { return window.location.origin + '/class/' + cls.id; }
 
-function inviteLink(cls) {
-    return window.location.origin + '/class/' + cls.id;
-}
-
-// ---------- Teacher login ----------
+// ---------- Teacher ----------
 $('teacherLoginBtn').addEventListener('click', async () => {
     const err = $('teacherError');
     err.classList.add('hidden');
@@ -63,7 +156,7 @@ $('teacherLoginBtn').addEventListener('click', async () => {
         }, null);
         state.teacherToken = data.token;
         state.teacherName = data.name;
-        $('teacherHello').textContent = 'سلام ' + data.name + ' 👋';
+        $('teacherHello').textContent = t('hello') + data.name;
         await loadDashboard();
         showView('dashboard');
     } catch (e) {
@@ -74,47 +167,33 @@ $('teacherLoginBtn').addEventListener('click', async () => {
 $('teacherPassword').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') $('teacherLoginBtn').click();
 });
-
 $('logoutBtn').addEventListener('click', () => {
     state.teacherToken = null;
+    state.teacherName = '';
     state.classes = [];
     showView('landing');
 });
 
-// ---------- Teacher dashboard ----------
 async function loadDashboard() {
-    const [list, stats] = await Promise.all([
-        api('/api/classes'),
-        api('/api/admin/stats').catch(() => null)
-    ]);
+    const list = await api('/api/classes');
     state.classes = list.classes;
-    if (stats) {
-        $('adminStats').textContent =
-            stats.classCount + ' کلاس (' + stats.activeClassCount + ' فعال) — ' +
-            stats.participantsNow + ' نفر الان آنلاین — ' + stats.fileCount + ' فایل';
-    }
     renderClassGrid();
 }
 
 function renderClassGrid() {
     const grid = $('classGrid');
+    if (!grid) return;
     grid.innerHTML = '';
-    $('noClasses').classList.toggle('hidden', state.classes.length > 0);
     state.classes.forEach((cls) => {
         const card = document.createElement('div');
         card.className = 'card class-card';
-        const created = new Date(cls.createdAt).toLocaleDateString('fa-IR');
-        card.innerHTML =
-            '<h3></h3>' +
-            '<span class="badge' + (cls.active ? '' : ' off') + '">' + (cls.active ? 'فعال' : 'بسته') + '</span>' +
-            '<div class="meta"></div>' +
+        card.innerHTML = '<h3></h3><span class="badge' + (cls.active ? '' : ' off') + '">' +
+            (cls.active ? t('active') : t('closed')) + '</span><div class="meta"></div>' +
             '<div class="class-actions"></div>';
         card.querySelector('h3').textContent = cls.title;
         card.querySelector('.meta').textContent =
-            (cls.subject ? 'درس: ' + cls.subject + ' — ' : '') +
-            (cls.grade ? 'پایه: ' + cls.grade + ' — ' : '') +
-            'کد کلاس: ' + cls.code + ' — ساخته شده: ' + created + ' — ' +
-            cls.participantCount + ' نفر الان در کلاس';
+            (cls.subject ? cls.subject + ' — ' : '') +
+            t('code') + ': ' + cls.code + ' — ' + cls.participantCount + ' ' + t('inClass');
         const actions = card.querySelector('.class-actions');
         const addBtn = (label, className, handler) => {
             const b = document.createElement('button');
@@ -123,50 +202,40 @@ function renderClassGrid() {
             b.addEventListener('click', handler);
             actions.appendChild(b);
         };
-        addBtn('ورود به کلاس', 'btn-primary', () => enterClass(cls, state.teacherToken));
-        addBtn('کپی لینک دعوت', 'btn-outline', async () => {
-            try {
-                await navigator.clipboard.writeText(inviteLink(cls));
-                toast('لینک دعوت کپی شد ✅');
-            } catch (e) {
-                prompt('لینک دعوت کلاس:', inviteLink(cls));
-            }
+        addBtn(t('enter'), 'btn-primary', () => enterClass(cls, state.teacherToken));
+        addBtn(t('copyLink'), 'btn-outline', async () => {
+            try { await navigator.clipboard.writeText(inviteLink(cls)); toast(t('linkCopied')); }
+            catch (e) { prompt(t('copyLink'), inviteLink(cls)); }
         });
-        addBtn('اشتراک‌گذاری', 'btn-outline', async () => {
-            const link = inviteLink(cls);
+        addBtn(t('share'), 'btn-outline', async () => {
             if (navigator.share) {
-                try { await navigator.share({ title: cls.title, text: 'لینک ورود به کلاس ' + cls.title, url: link }); } catch (e) { /* cancelled */ }
+                try { await navigator.share({ title: cls.title, url: inviteLink(cls) }); } catch (e) { /* cancelled */ }
             } else {
-                try { await navigator.clipboard.writeText(link); toast('لینک دعوت کپی شد ✅'); }
-                catch (e) { prompt('لینک دعوت کلاس:', link); }
+                try { await navigator.clipboard.writeText(inviteLink(cls)); toast(t('linkCopied')); }
+                catch (e) { prompt(t('copyLink'), inviteLink(cls)); }
             }
         });
-        addBtn('ویرایش', 'btn-ghost', () => openClassModal(cls));
-        addBtn(cls.active ? 'بستن کلاس' : 'باز کردن کلاس', 'btn-ghost', async () => {
+        addBtn(t('edit'), 'btn-ghost', () => openClassModal(cls));
+        addBtn(cls.active ? t('closeClass') : t('openClass'), 'btn-ghost', async () => {
             await api('/api/classes/' + cls.id + '/toggle-active', { method: 'POST' });
             await loadDashboard();
         });
-        addBtn('حذف', 'btn-danger-ghost', async () => {
-            if (!confirm('کلاس «' + cls.title + '» حذف شود؟ پیام‌ها و فایل‌هایش هم پاک می‌شوند.')) return;
+        addBtn(t('delete'), 'btn-danger-ghost', async () => {
+            if (!confirm(t('confirmDeleteClass'))) return;
             await api('/api/classes/' + cls.id, { method: 'DELETE' });
             await loadDashboard();
-            toast('کلاس حذف شد.');
         });
         grid.appendChild(card);
     });
 }
 
-// Create / edit class
 function openClassModal(cls) {
     state.editingClassId = cls ? cls.id : null;
-    $('classModalTitle').textContent = cls ? 'ویرایش کلاس' : 'کلاس جدید';
+    $('classModalTitle').textContent = cls ? t('editClass') : t('newClass');
     $('cfTitle').value = cls ? cls.title : '';
     $('cfSubject').value = cls ? cls.subject : '';
-    $('cfDescription').value = cls ? cls.description : '';
     $('cfGrade').value = cls ? cls.grade : '';
     $('cfCapacity').value = cls && cls.capacity ? cls.capacity : '';
-    $('cfStart').value = cls && cls.startAt ? cls.startAt.slice(0, 16) : '';
-    $('cfEnd').value = cls && cls.endAt ? cls.endAt.slice(0, 16) : '';
     $('classFormError').classList.add('hidden');
     $('classModal').classList.remove('hidden');
 }
@@ -178,18 +247,15 @@ $('classSaveBtn').addEventListener('click', async () => {
     const body = {
         title: $('cfTitle').value,
         subject: $('cfSubject').value,
-        description: $('cfDescription').value,
         grade: $('cfGrade').value,
-        capacity: $('cfCapacity').value ? Number($('cfCapacity').value) : null,
-        startAt: $('cfStart').value || null,
-        endAt: $('cfEnd').value || null
+        capacity: $('cfCapacity').value ? Number($('cfCapacity').value) : null
     };
     try {
         if (state.editingClassId) {
             await api('/api/classes/' + state.editingClassId, { method: 'PATCH', body: JSON.stringify(body) });
         } else {
             await api('/api/classes', { method: 'POST', body: JSON.stringify(body) });
-            toast('کلاس ساخته شد ✅ لینک دعوتش را برای دانش‌آموزها بفرست.');
+            toast(t('classCreated'));
         }
         $('classModal').classList.add('hidden');
         await loadDashboard();
@@ -199,7 +265,7 @@ $('classSaveBtn').addEventListener('click', async () => {
     }
 });
 
-// ---------- Student entry ----------
+// ---------- Student ----------
 async function prepareInvite() {
     const match = window.location.pathname.match(/^\/class\/(.+)$/);
     if (!match) return;
@@ -207,12 +273,9 @@ async function prepareInvite() {
     try {
         const data = await api('/api/classes/' + state.inviteClassId + '/public', {}, null);
         const info = $('inviteInfo');
-        info.textContent = 'کلاس «' + data.class.title + '»' +
-            (data.class.subject ? ' — ' + data.class.subject : '') +
-            ' با ' + data.class.teacherName +
-            (data.class.active ? '' : ' (این کلاس الان بسته است)');
+        info.textContent = data.class.title + (data.class.subject ? ' — ' + data.class.subject : '');
         info.classList.remove('hidden');
-        $('codeLabel').classList.add('hidden');
+        $('classCode').classList.add('hidden');
         showView('studentLogin');
     } catch (e) {
         toast(e.message);
@@ -250,13 +313,14 @@ function enterClass(cls, token) {
     leaveClassSocket();
     state.myClass = cls;
     state.myToken = token;
+    state.files = [];
+    state.currentFile = null;
     $('roomTitle').textContent = cls.title;
-    $('roomMeta').textContent =
-        (cls.subject ? cls.subject + ' — ' : '') + 'معلم: ' + cls.teacherName + ' — کد کلاس: ' + cls.code;
     $('chatBox').innerHTML = '';
-    $('fileList').innerHTML = '';
+    $('fileBar').innerHTML = '';
     showView('classroom');
     connectSocket();
+    requestAnimationFrame(resizeCanvas);
 }
 
 function leaveClassSocket() {
@@ -281,14 +345,13 @@ $('leaveBtn').addEventListener('click', async () => {
 
 function setConn(online) {
     const el = $('connStatus');
-    el.textContent = online ? '● وصل' : '● قطع شد، وصل می‌شم…';
+    el.textContent = '●';
     el.classList.toggle('off', !online);
+    el.title = online ? '' : '…';
 }
 
 function connectSocket() {
-    const socket = io({
-        auth: { token: state.myToken, classId: state.myClass.id }
-    });
+    const socket = io({ auth: { token: state.myToken, classId: state.myClass.id } });
     state.socket = socket;
 
     socket.on('connect', () => setConn(true));
@@ -301,16 +364,33 @@ function connectSocket() {
         leaveClassSocket();
         showView(state.teacherToken ? 'dashboard' : 'studentLogin');
     });
+    socket.on('kicked', () => {
+        toast(t('kicked'));
+        leaveClassSocket();
+        state.myClass = null;
+        state.me = null;
+        showView('landing');
+    });
 
     socket.on('joined', (data) => {
         state.me = data.you;
         state.myClass = data.class;
+        state.chatMuted = data.chatMuted;
+        document.querySelectorAll('.teacher-only').forEach((el) =>
+            el.classList.toggle('hidden', state.me.role !== 'teacher'));
+        $('handBtn').classList.toggle('hidden', state.me.role !== 'student');
         $('chatBox').innerHTML = '';
         data.messages.forEach(addChatMessage);
-        $('fileList').innerHTML = '';
-        data.files.forEach(addFileItem);
+        state.files = data.files;
+        renderFileBar();
+        linesByMode.file = data.lines.file || [];
+        linesByMode.whiteboard = data.lines.whiteboard || [];
+        linesByMode.blackboard = data.lines.blackboard || [];
+        if (data.currentFile) showFile(data.currentFile);
+        setBoardMode(data.boardMode, false);
+        updateChatMuteUi();
         updateMicUi();
-        // After a reconnect the mic stream is still alive: rebuild voice.
+        resizeCanvas();
         if (micOn && localStream) socket.emit('voice-join');
     });
 
@@ -323,39 +403,44 @@ function connectSocket() {
         const el = document.querySelector('[data-msg-id="' + data.id + '"]');
         if (el) el.remove();
     });
-    socket.on('file-added', addFileItem);
-    socket.on('file-removed', (data) => {
-        const el = document.querySelector('[data-file-id="' + data.id + '"]');
-        if (el) el.remove();
+    socket.on('chat-muted', (muted) => {
+        state.chatMuted = muted;
+        updateChatMuteUi();
+        toast(muted ? t('chatClosed') : t('chatOpened'));
     });
-    socket.on('class-status', (data) => {
-        toast(data.active ? 'کلاس باز شد.' : 'معلم کلاس را بست.');
+    socket.on('file-added', (file) => {
+        if (!state.files.some((f) => f.id === file.id)) state.files.push(file);
+        renderFileBar();
+    });
+    socket.on('file-shared', (file) => {
+        showFile(file);
+        setBoardMode('file', false);
+    });
+    socket.on('file-removed', (data) => {
+        state.files = state.files.filter((f) => f.id !== data.id);
+        renderFileBar();
+    });
+    socket.on('board-mode', (mode) => setBoardMode(mode, false));
+    socket.on('draw', (line) => {
+        currentLines().push(line);
+        drawLine(line);
+    });
+    socket.on('clear-board', (mode) => {
+        if (linesByMode[mode]) linesByMode[mode].length = 0;
+        if (mode === boardMode) redrawAll();
     });
     socket.on('class-deleted', () => {
-        toast('این کلاس حذف شد.');
+        toast(t('classDeleted'));
         leaveClassSocket();
         showView(state.teacherToken ? 'dashboard' : 'landing');
     });
-
-    // Speaking permission
-    socket.on('speaking-decision', (data) => {
-        if (state.me) state.me.canSpeak = data.approved;
-        toast(data.approved ? 'معلم اجازه صحبت داد 🎙️' : 'اجازه صحبت داده نشد.');
-        if (!data.approved && micOn) turnMicOff();
-        updateMicUi();
-    });
-    socket.on('speaking-denied', () => {
-        toast('اول با دکمه «درخواست صحبت» از معلم اجازه بگیر.');
-        if (micOn) turnMicOff();
-    });
     socket.on('force-mute', () => {
-        toast('معلم میکروفنت را بست.');
+        toast(t('forceMuted'));
         turnMicOff();
     });
 
-    // Audio signaling
     socket.on('voice-peers', (peers) => peers.forEach((p) => startCall(p.id, true)));
-    socket.on('voice-peer-joined', () => { /* the newcomer calls us */ });
+    socket.on('voice-peer-joined', () => { /* newcomer calls us */ });
     socket.on('voice-offer', onVoiceOffer);
     socket.on('voice-answer', onVoiceAnswer);
     socket.on('voice-ice', onVoiceIce);
@@ -363,17 +448,24 @@ function connectSocket() {
 }
 
 // ---------- People ----------
+const MIC_ON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+const MIC_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/><line x1="4" y1="4" x2="20" y2="20" stroke-width="2.5"/></svg>';
+const MINUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+
 function renderPeople() {
     const list = $('peopleList');
+    if (!list) return;
     list.innerHTML = '';
-    $('peopleCount').textContent = '(' + state.people.length + ' نفر)';
+    $('peopleCount').textContent = '(' + state.people.length + ')';
     state.people.forEach((person) => {
         const li = document.createElement('li');
-        const dot = document.createElement('span');
-        dot.className = 'mic-dot' + (person.micOn ? ' on' : '');
-        li.appendChild(dot);
+        const mic = document.createElement('span');
+        mic.className = 'mic-state ' + (person.micOn ? 'on' : 'off');
+        mic.innerHTML = person.micOn ? '🎙️' : '🔇';
+        li.appendChild(mic);
         const name = document.createElement('span');
-        name.textContent = person.name + (person.role === 'teacher' ? ' (معلم)' : '');
+        name.className = 'pname';
+        name.textContent = person.name + (person.role === 'teacher' ? ' (' + t('teacher') + ')' : '');
         li.appendChild(name);
         if (person.handRaised) {
             const hand = document.createElement('span');
@@ -381,38 +473,43 @@ function renderPeople() {
             hand.textContent = '✋';
             li.appendChild(hand);
         }
-        // Teacher controls for a student who asked to speak / is speaking
         if (state.me && state.me.role === 'teacher' && person.role === 'student') {
             const box = document.createElement('span');
             box.className = 'spacer';
-            if (person.handRaised && !person.canSpeak) {
-                const ok = document.createElement('button');
-                ok.className = 'btn btn-sm btn-primary';
-                ok.textContent = 'اجازه صحبت';
-                ok.addEventListener('click', () =>
-                    state.socket.emit('speaking-decision', { id: person.id, approved: true }));
-                const no = document.createElement('button');
-                no.className = 'btn btn-sm btn-ghost';
-                no.textContent = 'رد';
-                no.addEventListener('click', () =>
-                    state.socket.emit('speaking-decision', { id: person.id, approved: false }));
-                box.appendChild(ok);
-                box.appendChild(no);
-            }
             if (person.micOn) {
                 const mute = document.createElement('button');
-                mute.className = 'btn btn-sm btn-danger-ghost';
-                mute.textContent = 'بستن میکروفن';
+                mute.className = 'mini-btn mute';
+                mute.title = t('muteStudent');
+                mute.innerHTML = MIC_OFF_SVG;
                 mute.addEventListener('click', () => state.socket.emit('mute-participant', person.id));
                 box.appendChild(mute);
             }
-            if (box.children.length) li.appendChild(box);
+            const kick = document.createElement('button');
+            kick.className = 'mini-btn kick';
+            kick.title = t('kickStudent');
+            kick.innerHTML = MINUS_SVG;
+            kick.addEventListener('click', () => state.socket.emit('kick-user', person.id));
+            box.appendChild(kick);
+            li.appendChild(box);
         }
         list.appendChild(li);
     });
 }
 
 // ---------- Chat ----------
+function updateChatMuteUi() {
+    const btn = $('muteChatBtn');
+    if (!btn) return;
+    btn.classList.toggle('muted', state.chatMuted);
+    btn.title = state.chatMuted ? t('openChat') : t('closeChat');
+    const disabled = state.chatMuted && state.me && state.me.role !== 'teacher';
+    $('chatText').disabled = !!disabled;
+    $('sendBtn').disabled = !!disabled;
+}
+$('muteChatBtn').addEventListener('click', () => {
+    if (state.socket) state.socket.emit('toggle-chat-mute');
+});
+
 function addChatMessage(msg) {
     const box = $('chatBox');
     const p = document.createElement('p');
@@ -424,22 +521,23 @@ function addChatMessage(msg) {
     p.appendChild(who);
     const role = document.createElement('span');
     role.className = 'role';
-    role.textContent = msg.role === 'teacher' ? 'معلم' : 'دانش‌آموز';
+    role.textContent = msg.role === 'teacher' ? t('teacher') : t('student');
     p.appendChild(role);
     const time = document.createElement('span');
     time.className = 'time';
-    time.textContent = ' ' + new Date(msg.at).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }) + ' ';
+    time.textContent = ' ' + new Date(msg.at).toLocaleTimeString(
+        lang === 'fa' ? 'fa-IR' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) + ' ';
     p.appendChild(time);
     if (state.me && state.me.role === 'teacher') {
         const del = document.createElement('button');
         del.className = 'del';
-        del.textContent = 'حذف';
+        del.textContent = t('delete');
         del.addEventListener('click', () => state.socket.emit('delete-message', msg.id));
         p.appendChild(del);
     }
+    p.appendChild(document.createElement('br'));
     const text = document.createElement('span');
     text.textContent = msg.text;
-    p.appendChild(document.createElement('br'));
     p.appendChild(text);
     box.appendChild(p);
     box.scrollTop = box.scrollHeight;
@@ -457,286 +555,335 @@ $('chatText').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') sendChat();
 });
 
+// ---------- Board ----------
+let boardMode = 'file';
+let penColor = '#e53935';
+let drawing = false;
+let lastPoint = null;
+const linesByMode = { file: [], whiteboard: [], blackboard: [] };
+const canvas = $('board');
+const ctx = canvas.getContext('2d');
+
+function currentLines() { return linesByMode[boardMode]; }
+function resizeCanvas() {
+    const wrap = $('boardWrap');
+    if (!wrap || !canvas) return;
+    canvas.width = wrap.clientWidth;
+    canvas.height = wrap.clientHeight;
+    redrawAll();
+}
+function redrawAll() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    currentLines().forEach(drawLine);
+}
+function drawLine(line) {
+    ctx.strokeStyle = line.color;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(line.x0 * canvas.width, line.y0 * canvas.height);
+    ctx.lineTo(line.x1 * canvas.width, line.y1 * canvas.height);
+    ctx.stroke();
+}
+function boardPos(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+        x: (event.clientX - rect.left) / rect.width,
+        y: (event.clientY - rect.top) / rect.height
+    };
+}
+function setBoardMode(mode, emitIt) {
+    boardMode = mode;
+    const wrap = $('boardWrap');
+    wrap.classList.remove('mode-whiteboard', 'mode-blackboard');
+    if (mode === 'whiteboard') wrap.classList.add('mode-whiteboard');
+    if (mode === 'blackboard') wrap.classList.add('mode-blackboard');
+    const showFile = mode === 'file' && state.currentFile;
+    $('boardImage').style.display =
+        showFile && ['jpg', 'jpeg', 'png', 'webp'].includes(state.currentFile.ext) ? 'block' : 'none';
+    $('boardFrame').classList.toggle('hidden', !(showFile && state.currentFile.ext === 'pdf'));
+    $('boardFileName').classList.toggle('hidden',
+        !(showFile && !['jpg', 'jpeg', 'png', 'webp', 'pdf'].includes(state.currentFile.ext)));
+    penColor = mode === 'blackboard' ? '#ffffff' : '#e53935';
+    $('penColor').value = penColor;
+    $('modeFileBtn').classList.toggle('active', mode === 'file');
+    $('modeWhiteBtn').classList.toggle('active', mode === 'whiteboard');
+    $('modeBlackBtn').classList.toggle('active', mode === 'blackboard');
+    redrawAll();
+    if (emitIt && state.socket && state.me && state.me.role === 'teacher') {
+        state.socket.emit('set-board-mode', mode);
+    }
+}
+$('modeFileBtn').addEventListener('click', () => setBoardMode('file', true));
+$('modeWhiteBtn').addEventListener('click', () => setBoardMode('whiteboard', true));
+$('modeBlackBtn').addEventListener('click', () => setBoardMode('blackboard', true));
+$('penColor').addEventListener('input', (e) => { penColor = e.target.value; });
+$('clearBtn').addEventListener('click', () => {
+    currentLines().length = 0;
+    redrawAll();
+    if (state.socket) state.socket.emit('clear-board');
+});
+
+function canDraw() { return state.me && state.me.role === 'teacher'; }
+canvas.addEventListener('pointerdown', (event) => {
+    if (!canDraw()) return;
+    drawing = true;
+    lastPoint = boardPos(event);
+    canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener('pointermove', (event) => {
+    if (!drawing || !canDraw() || !lastPoint) return;
+    const pos = boardPos(event);
+    const line = { x0: lastPoint.x, y0: lastPoint.y, x1: pos.x, y1: pos.y, color: penColor };
+    currentLines().push(line);
+    drawLine(line);
+    if (state.socket) state.socket.emit('draw', line);
+    lastPoint = pos;
+});
+window.addEventListener('pointerup', () => { drawing = false; lastPoint = null; });
+new ResizeObserver(resizeCanvas).observe($('boardWrap'));
+window.addEventListener('resize', resizeCanvas);
+
 // ---------- Files ----------
-function formatSize(bytes) {
-    if (bytes < 1024) return bytes + ' بایت';
-    if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' کیلوبایت';
-    return (bytes / (1024 * 1024)).toFixed(1) + ' مگابایت';
-}
-function fileUrl(file, inline) {
+function fileUrl(file, download) {
     return '/api/classes/' + state.myClass.id + '/files/' + file.id +
-        '/download?token=' + encodeURIComponent(state.myToken) + (inline ? '&inline=1' : '');
+        '?token=' + encodeURIComponent(state.myToken) + (download ? '&download=1' : '');
 }
-
-function addFileItem(file) {
-    if (document.querySelector('[data-file-id="' + file.id + '"]')) return;
-    const li = document.createElement('li');
-    li.dataset.fileId = file.id;
-    const name = document.createElement('div');
-    name.className = 'fname';
-    name.textContent = '📄 ' + file.name;
-    li.appendChild(name);
-    const meta = document.createElement('div');
-    meta.className = 'fmeta';
-    meta.textContent = formatSize(file.size) + ' — فرستنده: ' + file.uploader +
-        ' — ' + new Date(file.uploadedAt).toLocaleString('fa-IR');
-    li.appendChild(meta);
-    const actions = document.createElement('div');
-    actions.className = 'factions';
-    if (['pdf', 'jpg', 'jpeg', 'png', 'webp'].includes(file.ext)) {
-        const view = document.createElement('button');
-        view.className = 'btn btn-sm btn-outline';
-        view.textContent = 'پیش‌نمایش';
-        view.addEventListener('click', () => previewFile(file));
-        actions.appendChild(view);
-    }
-    const download = document.createElement('a');
-    download.className = 'btn btn-sm btn-primary';
-    download.textContent = 'دانلود';
-    download.href = fileUrl(file, false);
-    download.setAttribute('download', file.name);
-    actions.appendChild(download);
-    if (state.me && (state.me.role === 'teacher' || file.uploader === state.me.name)) {
-        const del = document.createElement('button');
-        del.className = 'btn btn-sm btn-danger-ghost';
-        del.textContent = 'حذف';
-        del.addEventListener('click', async () => {
-            if (!confirm('فایل «' + file.name + '» حذف شود؟')) return;
-            try {
-                await api('/api/classes/' + state.myClass.id + '/files/' + file.id,
-                    { method: 'DELETE' }, state.myToken);
-            } catch (e) { toast(e.message); }
-        });
-        actions.appendChild(del);
-    }
-    li.appendChild(actions);
-    $('fileList').prepend(li);
-}
-
-function previewFile(file) {
-    $('previewTitle').textContent = file.name;
-    const body = $('previewBody');
-    body.innerHTML = '';
-    if (file.ext === 'pdf') {
-        const frame = document.createElement('iframe');
-        frame.src = fileUrl(file, true);
-        body.appendChild(frame);
+function showFile(file) {
+    state.currentFile = file;
+    const img = $('boardImage');
+    const frame = $('boardFrame');
+    const nameBox = $('boardFileName');
+    if (['jpg', 'jpeg', 'png', 'webp'].includes(file.ext)) {
+        img.src = fileUrl(file, false);
+        frame.removeAttribute('src');
+        nameBox.textContent = '';
+    } else if (file.ext === 'pdf') {
+        frame.src = fileUrl(file, false);
+        img.removeAttribute('src');
+        nameBox.textContent = '';
     } else {
-        const img = document.createElement('img');
-        img.src = fileUrl(file, true);
-        img.alt = file.name;
-        body.appendChild(img);
+        nameBox.textContent = '📎 ' + file.name;
+        img.removeAttribute('src');
+        frame.removeAttribute('src');
     }
-    $('previewModal').classList.remove('hidden');
+    setBoardMode(boardMode, false);
 }
-$('previewClose').addEventListener('click', () => $('previewModal').classList.add('hidden'));
-$('previewModal').addEventListener('click', (e) => {
-    if (e.target === $('previewModal')) $('previewModal').classList.add('hidden');
+
+function renderFileBar() {
+    const bar = $('fileBar');
+    bar.innerHTML = '';
+    state.files.forEach((file) => {
+        const chip = document.createElement('span');
+        chip.className = 'file-chip';
+        const name = document.createElement('span');
+        name.className = 'fname';
+        name.textContent = '📎 ' + file.name;
+        name.title = file.name;
+        chip.appendChild(name);
+        const view = document.createElement('button');
+        view.textContent = t('view');
+        view.addEventListener('click', () => {
+            showFile(file);
+            if (state.me && state.me.role === 'teacher') setBoardMode('file', true);
+            else setBoardMode('file', false);
+        });
+        chip.appendChild(view);
+        const down = document.createElement('a');
+        down.textContent = t('download');
+        down.href = fileUrl(file, true);
+        chip.appendChild(down);
+        if (state.me && (state.me.role === 'teacher' || file.ownerName === state.me.name)) {
+            const del = document.createElement('button');
+            del.className = 'del';
+            del.textContent = t('delete');
+            del.addEventListener('click', async () => {
+                if (!confirm(t('confirmDeleteFile'))) return;
+                try {
+                    await api('/api/classes/' + state.myClass.id + '/files/' + file.id,
+                        { method: 'DELETE' }, state.myToken);
+                } catch (e) { toast(e.message); }
+            });
+            chip.appendChild(del);
+        }
+        bar.appendChild(chip);
+    });
+}
+
+$('fileInput').addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (file) uploadFile(file);
+});
+const boardWrap = $('boardWrap');
+boardWrap.addEventListener('dragover', (e) => e.preventDefault());
+boardWrap.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (file) uploadFile(file);
 });
 
 function uploadFile(file) {
-    if (!file || !state.myClass) return;
     const form = new FormData();
     form.append('file', file);
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/classes/' + state.myClass.id + '/files');
     xhr.setRequestHeader('Authorization', 'Bearer ' + state.myToken);
-    const wrap = $('uploadProgress');
+    const progress = $('uploadProgress');
     const bar = $('uploadBar');
-    wrap.classList.remove('hidden');
-    bar.style.width = '0';
+    progress.classList.remove('hidden');
+    bar.style.width = '0%';
     xhr.upload.onprogress = (e) => {
         if (e.lengthComputable) bar.style.width = Math.round((e.loaded / e.total) * 100) + '%';
     };
     xhr.onload = () => {
-        wrap.classList.add('hidden');
-        if (xhr.status >= 200 && xhr.status < 300) {
-            toast('فایل آپلود شد ✅');
-        } else {
-            let msg = 'آپلود فایل انجام نشد.';
-            try { msg = JSON.parse(xhr.responseText).error || msg; } catch (e) { /* keep default */ }
-            toast(msg);
-        }
+        progress.classList.add('hidden');
+        let data = {};
+        try { data = JSON.parse(xhr.responseText); } catch (e) { /* ignore */ }
+        if (xhr.status >= 200 && xhr.status < 300) toast(t('fileUploaded'));
+        else toast(data.error || 'Error');
     };
     xhr.onerror = () => {
-        wrap.classList.add('hidden');
-        toast('آپلود فایل انجام نشد.');
+        progress.classList.add('hidden');
+        toast('Error');
     };
     xhr.send(form);
 }
 
-const dropZone = $('dropZone');
-dropZone.addEventListener('click', () => $('fileInput').click());
-$('fileInput').addEventListener('change', (e) => {
-    uploadFile(e.target.files[0]);
-    e.target.value = '';
-});
-['dragenter', 'dragover'].forEach((ev) => dropZone.addEventListener(ev, (e) => {
-    e.preventDefault();
-    dropZone.classList.add('drag');
-}));
-['dragleave', 'drop'].forEach((ev) => dropZone.addEventListener(ev, (e) => {
-    e.preventDefault();
-    dropZone.classList.remove('drag');
-}));
-dropZone.addEventListener('drop', (e) => uploadFile(e.dataTransfer.files[0]));
-
-// ---------- Audio (WebRTC mesh, audio only, never recorded) ----------
-const voicePeers = {}; // socket id -> RTCPeerConnection
-const audioEls = {}; // socket id -> <audio>
+// ---------- Voice (audio only, free speaking) ----------
+const RTC_CONFIG = {
+    iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+    ]
+};
 let localStream = null;
 let micOn = false;
 let handRaised = false;
+const voicePeers = {};
 
 function updateMicUi() {
     const btn = $('micBtn');
-    btn.textContent = micOn ? '🎙️ میکروفن روشن است' : '🎙️ میکروفن خاموش';
     btn.classList.toggle('on', micOn);
     btn.classList.toggle('off', !micOn);
-    const isStudent = state.me && state.me.role === 'student';
-    $('handBtn').classList.toggle('hidden', !isStudent);
-    $('handBtn').textContent = handRaised ? '✋ درخواست فرستاده شد' : '✋ درخواست صحبت';
-    $('micHint').textContent = isStudent && state.me && !state.me.canSpeak
-        ? 'برای صحبت کردن، اول از معلم اجازه بگیر.'
-        : 'صدا فقط زنده پخش می‌شود و هیچ‌جا ذخیره نمی‌شود.';
 }
 
-$('handBtn').addEventListener('click', () => {
-    handRaised = !handRaised;
-    if (state.socket) state.socket.emit('raise-hand', handRaised);
-    updateMicUi();
-    if (handRaised) toast('درخواست صحبت برای معلم فرستاده شد ✋');
-});
-
-$('micBtn').addEventListener('click', async () => {
-    if (micOn) { turnMicOff(); return; }
-    if (state.me && state.me.role === 'student' && !state.me.canSpeak) {
-        toast('اول با دکمه «درخواست صحبت» از معلم اجازه بگیر.');
-        return;
-    }
+async function turnMicOn() {
     try {
         localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        micOn = true;
-        handRaised = false;
-        // If a call with the other side already exists (it called us
-        // while our mic was off), add the new mic track to it first —
-        // otherwise the other side keeps hearing nothing.
-        await addLocalTracksToPeers();
-        if (state.socket) state.socket.emit('voice-join');
-        updateMicUi();
     } catch (e) {
-        toast('میکروفن در دسترس نیست. دسترسی مرورگر را بررسی کن.');
+        toast(t('micDenied'));
+        return;
     }
-});
-
+    micOn = true;
+    updateMicUi();
+    // If calls already exist (mic was off), add the new track to them.
+    Object.values(voicePeers).forEach(({ pc, hasAudio }) => {
+        const track = localStream.getAudioTracks()[0];
+        if (!track) return;
+        if (hasAudio) {
+            const sender = pc.getSenders().find((s) => s.track && s.track.kind === 'audio');
+            if (sender) sender.replaceTrack(track).catch(() => {});
+        }
+    });
+    if (state.socket) state.socket.emit('voice-join');
+}
 function turnMicOff() {
-    if (!micOn && !localStream) return;
-    micOn = false;
     if (localStream) {
         localStream.getTracks().forEach((track) => track.stop());
         localStream = null;
     }
-    if (state.socket) {
-        state.socket.emit('voice-leave');
-        state.socket.emit('voice-mic', false);
-    }
-    Object.keys(voicePeers).forEach((id) => closePeer(id));
+    if (micOn && state.socket) state.socket.emit('voice-leave');
+    micOn = false;
     updateMicUi();
 }
+$('micBtn').addEventListener('click', () => {
+    if (micOn) turnMicOff();
+    else turnMicOn();
+});
 
-function closePeer(id) {
-    if (voicePeers[id]) {
-        voicePeers[id].close();
-        delete voicePeers[id];
-    }
-    if (audioEls[id]) {
-        audioEls[id].remove();
-        delete audioEls[id];
-    }
-}
+$('handBtn').addEventListener('click', () => {
+    handRaised = !handRaised;
+    $('handBtn').classList.toggle('raised', handRaised);
+    if (state.socket) state.socket.emit('raise-hand', handRaised);
+});
 
-async function addLocalTracksToPeers() {
-    if (!localStream) return;
-    for (const id of Object.keys(voicePeers)) {
-        const pc = voicePeers[id];
-        if (!pc || pc.signalingState === 'closed') continue;
-        let added = false;
-        localStream.getTracks().forEach((track) => {
-            if (!pc.getSenders().some((sender) => sender.track === track)) {
-                pc.addTrack(track, localStream);
-                added = true;
-            }
-        });
-        if (!added) continue;
-        try {
-            const offer = await pc.createOffer();
-            await pc.setLocalDescription(offer);
-            state.socket.emit('voice-offer', { to: id, offer });
-        } catch (e) { /* the peer will call us again on its next voice-join */ }
-    }
-}
-
-async function startCall(peerId, initiator) {
-    if (voicePeers[peerId]) {
-        if (voicePeers[peerId].signalingState === 'closed') closePeer(peerId);
-        else return;
-    }
-    const pc = new RTCPeerConnection({
-        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
-    });
-    voicePeers[peerId] = pc;
+function getPeer(id) {
+    if (voicePeers[id]) return voicePeers[id];
+    const pc = new RTCPeerConnection(RTC_CONFIG);
+    const entry = { pc, audioEl: null, hasAudio: false, makingOffer: false };
+    voicePeers[id] = entry;
     if (localStream) {
         localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
+        entry.hasAudio = true;
     }
+    pc.ontrack = (event) => {
+        if (!entry.audioEl) {
+            entry.audioEl = new Audio();
+            entry.audioEl.autoplay = true;
+        }
+        entry.audioEl.srcObject = event.streams[0];
+    };
     pc.onicecandidate = (event) => {
         if (event.candidate && state.socket) {
-            state.socket.emit('voice-ice', { to: peerId, candidate: event.candidate });
+            state.socket.emit('voice-ice', { to: id, candidate: event.candidate });
         }
     };
-    pc.ontrack = (event) => {
-        let audio = audioEls[peerId];
-        if (!audio) {
-            audio = document.createElement('audio');
-            audio.autoplay = true;
-            audio.playsInline = true;
-            document.body.appendChild(audio);
-            audioEls[peerId] = audio;
+    pc.onnegotiationneeded = async () => {
+        if (entry.makingOffer || !state.socket) return;
+        try {
+            entry.makingOffer = true;
+            await pc.setLocalDescription();
+            state.socket.emit('voice-offer', { to: id, offer: pc.localDescription });
+        } catch (e) { /* renegotiation race */ } finally {
+            entry.makingOffer = false;
         }
-        audio.srcObject = event.streams[0];
     };
-    if (initiator) {
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        state.socket.emit('voice-offer', { to: peerId, offer });
+    return entry;
+}
+function addLocalTracks(entry) {
+    if (!localStream || entry.hasAudio) return;
+    localStream.getTracks().forEach((track) => entry.pc.addTrack(track, localStream));
+    entry.hasAudio = true;
+}
+function closePeer(id) {
+    const entry = voicePeers[id];
+    if (!entry) return;
+    try { entry.pc.close(); } catch (e) { /* already closed */ }
+    if (entry.audioEl) entry.audioEl.srcObject = null;
+    delete voicePeers[id];
+}
+async function startCall(peerId, initiator) {
+    if (!micOn || !localStream) return;
+    const entry = getPeer(peerId);
+    addLocalTracks(entry);
+    if (initiator && entry.pc.signalingState === 'stable' && !entry.pc.localDescription) {
+        // onnegotiationneeded sends the offer once tracks exist.
     }
 }
-
 async function onVoiceOffer(data) {
+    const entry = getPeer(data.from);
     try {
-        const old = voicePeers[data.from];
-        if (old && old.signalingState !== 'stable') closePeer(data.from);
-        await startCall(data.from, false);
-        const pc = voicePeers[data.from];
-        if (!pc) return;
-        await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        state.socket.emit('voice-answer', { to: data.from, answer });
-    } catch (e) { /* one failed handshake: the next voice-join retries */ }
+        await entry.pc.setRemoteDescription(data.offer);
+        addLocalTracks(entry);
+        await entry.pc.setLocalDescription();
+        if (state.socket) {
+            state.socket.emit('voice-answer', { to: data.from, answer: entry.pc.localDescription });
+        }
+    } catch (e) { /* stale offer */ }
 }
 async function onVoiceAnswer(data) {
-    const pc = voicePeers[data.from];
-    if (!pc) return;
-    try {
-        await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
-    } catch (e) { /* stale answer */ }
+    const entry = voicePeers[data.from];
+    if (!entry) return;
+    try { await entry.pc.setRemoteDescription(data.answer); } catch (e) { /* stale answer */ }
 }
 async function onVoiceIce(data) {
-    const pc = voicePeers[data.from];
-    if (!pc || !data.candidate) return;
-    try {
-        await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
-    } catch (e) { /* late candidate */ }
+    const entry = voicePeers[data.from];
+    if (!entry) return;
+    try { await entry.pc.addIceCandidate(data.candidate); } catch (e) { /* stale candidate */ }
 }
 
+// ---------- Start ----------
+applyLang();
+applyTheme();
 prepareInvite();
