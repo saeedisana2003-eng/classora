@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classora — کلاس آنلاین</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- Landing -->
+<section id="landing" class="view">
+    <header class="topbar">
+        <div class="brand"><span class="logo">🎧</span> Classora</div>
+        <div class="topbar-actions">
+            <button class="btn btn-ghost" data-go="teacherLogin">ورود معلم</button>
+            <button class="btn btn-primary" data-go="studentLogin">ورود دانش‌آموز</button>
+        </div>
+    </header>
+    <div class="hero">
+        <h1>کلاس آنلاین، ساده و امن</h1>
+        <p>Classora یک پلتفرم کلاس آنلاین صوتی برای مدرسه‌هاست: چت عمومی، اشتراک فایل و گفت‌وگوی صوتی زنده — هر کلاس در محیط جداگانه خودش.</p>
+        <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" data-go="teacherLogin">من معلمم</button>
+            <button class="btn btn-outline btn-lg" data-go="studentLogin">من دانش‌آموزم</button>
+        </div>
+    </div>
+    <div class="features">
+        <div class="card feature"><div class="feature-icon">🎙️</div><h3>کلاس صوتی</h3><p>گفت‌وگوی صوتی زنده بدون ویدیو؛ دانش‌آموز با اجازه معلم صحبت می‌کند.</p></div>
+        <div class="card feature"><div class="feature-icon">💬</div><h3>چت عمومی</h3><p>چت زنده مخصوص همان کلاس، با امکان حذف پیام توسط معلم.</p></div>
+        <div class="card feature"><div class="feature-icon">📁</div><h3>اشتراک فایل</h3><p>آپلود و دانلود PDF، عکس و فایل‌های Word و PowerPoint در هر کلاس.</p></div>
+        <div class="card feature"><div class="feature-icon">🔒</div><h3>کلاس‌های جدا</h3><p>هر کلاس لینک دعوت خودش را دارد و از بقیه کلاس‌ها کاملاً جداست.</p></div>
+    </div>
+    <footer class="site-footer">ساخته شده توسط سنا سعیدی</footer>
+</section>
+
+<!-- Teacher login -->
+<section id="teacherLogin" class="view hidden">
+    <div class="auth-wrap">
+        <div class="card auth-card">
+            <div class="brand center"><span class="logo">🎧</span> Classora</div>
+            <h2>ورود معلم</h2>
+            <label>نام شما
+                <input id="teacherName" type="text" placeholder="مثلاً خانم سعیدی">
+            </label>
+            <label>رمز معلم
+                <input id="teacherPassword" type="password" placeholder="رمز معلم را وارد کن">
+            </label>
+            <p id="teacherError" class="error hidden"></p>
+            <button id="teacherLoginBtn" class="btn btn-primary btn-block">ورود به داشبورد</button>
+            <button class="btn btn-ghost btn-block" data-go="landing">بازگشت</button>
+        </div>
+    </div>
+</section>
+
+<!-- Student login -->
+<section id="studentLogin" class="view hidden">
+    <div class="auth-wrap">
+        <div class="card auth-card">
+            <div class="brand center"><span class="logo">🎧</span> Classora</div>
+            <h2>ورود دانش‌آموز</h2>
+            <p id="inviteInfo" class="muted hidden"></p>
+            <label>نام شما
+                <input id="studentName" type="text" placeholder="نام و نام خانوادگی">
+            </label>
+            <label id="codeLabel">کد کلاس یا لینک دعوت
+                <input id="classCode" type="text" placeholder="مثلاً ABC234 یا لینک کلاس">
+            </label>
+            <p id="studentError" class="error hidden"></p>
+            <button id="studentJoinBtn" class="btn btn-primary btn-block">ورود به کلاس</button>
+            <button class="btn btn-ghost btn-block" data-go="landing">بازگشت</button>
+        </div>
+    </div>
+</section>
+
+<!-- Teacher dashboard -->
+<section id="dashboard" class="view hidden">
+    <header class="topbar">
+        <div class="brand"><span class="logo">🎧</span> Classora</div>
+        <div class="topbar-actions">
+            <span id="teacherHello" class="muted"></span>
+            <button id="logoutBtn" class="btn btn-ghost">خروج</button>
+        </div>
+    </header>
+    <main class="page">
+        <div class="page-head">
+            <div>
+                <h2>کلاس‌های من</h2>
+                <p id="adminStats" class="muted"></p>
+            </div>
+            <button id="newClassBtn" class="btn btn-primary">+ ساخت کلاس جدید</button>
+        </div>
+        <div id="classGrid" class="class-grid"></div>
+        <p id="noClasses" class="muted center hidden">هنوز کلاسی نساخته‌ای. با دکمه «ساخت کلاس جدید» اولین کلاست را بساز.</p>
+    </main>
+    <footer class="site-footer">ساخته شده توسط سنا سعیدی</footer>
+</section>
+
+<!-- Create / edit class modal -->
+<div id="classModal" class="modal hidden">
+    <div class="card modal-card">
+        <h3 id="classModalTitle">کلاس جدید</h3>
+        <label>نام کلاس *
+            <input id="cfTitle" type="text" placeholder="مثلاً ریاضی هفتم — گروه الف">
+        </label>
+        <label>درس
+            <input id="cfSubject" type="text" placeholder="مثلاً ریاضی">
+        </label>
+        <label>توضیحات
+            <textarea id="cfDescription" rows="2" placeholder="توضیح کوتاه (اختیاری)"></textarea>
+        </label>
+        <div class="form-row">
+            <label>پایه
+                <input id="cfGrade" type="text" placeholder="اختیاری">
+            </label>
+            <label>ظرفیت
+                <input id="cfCapacity" type="number" min="1" placeholder="اختیاری">
+            </label>
+        </div>
+        <div class="form-row">
+            <label>شروع
+                <input id="cfStart" type="datetime-local">
+            </label>
+            <label>پایان
+                <input id="cfEnd" type="datetime-local">
+            </label>
+        </div>
+        <p id="classFormError" class="error hidden"></p>
+        <div class="modal-actions">
+            <button id="classSaveBtn" class="btn btn-primary">ذخیره</button>
+            <button id="classCancelBtn" class="btn btn-ghost">انصراف</button>
+        </div>
+    </div>
+</div>
+
+<!-- Classroom -->
+<section id="classroom" class="view hidden">
+    <header class="topbar">
+        <div class="brand"><span class="logo">🎧</span> Classora</div>
+        <div class="class-head">
+            <h2 id="roomTitle"></h2>
+            <span id="roomMeta" class="muted"></span>
+        </div>
+        <div class="topbar-actions">
+            <span id="connStatus" class="conn">● وصل</span>
+            <button id="leaveBtn" class="btn btn-danger-ghost">خروج از کلاس</button>
+        </div>
+    </header>
+
+    <main class="room">
+        <aside class="panel people-panel">
+            <h3>افراد کلاس <span id="peopleCount" class="muted"></span></h3>
+            <ul id="peopleList" class="people"></ul>
+            <div class="audio-box">
+                <button id="micBtn" class="btn btn-mic off">🎙️ میکروفن خاموش</button>
+                <button id="handBtn" class="btn btn-outline hidden">✋ درخواست صحبت</button>
+                <p id="micHint" class="muted small"></p>
+            </div>
+        </aside>
+
+        <section class="panel chat-panel">
+            <h3>چت کلاس</h3>
+            <div id="chatBox" class="chat-box"></div>
+            <div class="chat-input">
+                <input id="chatText" type="text" placeholder="پیام بنویس…">
+                <button id="sendBtn" class="btn btn-primary">ارسال</button>
+            </div>
+        </section>
+
+        <aside class="panel files-panel">
+            <h3>فایل‌های کلاس</h3>
+            <div id="dropZone" class="drop-zone">
+                فایل را اینجا بکش یا کلیک کن
+                <span class="muted small">PDF، عکس، Word، PowerPoint — تا ۱۰ مگابایت</span>
+                <input id="fileInput" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.ppt,.pptx" hidden>
+            </div>
+            <div id="uploadProgress" class="progress hidden"><div id="uploadBar"></div></div>
+            <ul id="fileList" class="files"></ul>
+        </aside>
+    </main>
+    <footer class="site-footer">ساخته شده توسط سنا سعیدی</footer>
+</section>
+
+<!-- File preview modal -->
+<div id="previewModal" class="modal hidden">
+    <div class="card preview-card">
+        <div class="preview-head">
+            <h3 id="previewTitle"></h3>
+            <button id="previewClose" class="btn btn-ghost">بستن</button>
+        </div>
+        <div id="previewBody" class="preview-body"></div>
+    </div>
+</div>
+
+<p id="toast" class="toast hidden"></p>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/client.js"></script>
+</body>
+</html>
