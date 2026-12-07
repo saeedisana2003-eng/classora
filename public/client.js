@@ -391,7 +391,7 @@ function connectSocket() {
         updateChatMuteUi();
         updateMicUi();
         resizeCanvas();
-        if (micOn && localStream) socket.emit('voice-join');
+        if (micOn && localStream) socket.emit('voice-mic', true);
     });
 
     socket.on('participants', (people) => {
@@ -439,8 +439,12 @@ function connectSocket() {
         turnMicOff();
     });
 
-    socket.on('voice-peers', (peers) => peers.forEach((p) => startCall(p.id, true)));
-    socket.on('voice-peer-joined', () => { /* newcomer calls us */ });
+    // Sent once on every (re)join: the newcomer calls everyone already here,
+    // whether or not anyone's microphone is on yet.
+    socket.on('voice-peers', (data) => {
+        rtcConfig = { iceServers: data.iceServers };
+        data.peers.forEach((p) => startCall(p.id));
+    });
     socket.on('voice-offer', onVoiceOffer);
     socket.on('voice-answer', onVoiceAnswer);
     socket.on('voice-ice', onVoiceIce);
@@ -645,7 +649,7 @@ window.addEventListener('resize', resizeCanvas);
 // ---------- Files ----------
 function fileUrl(file, download) {
     return '/api/classes/' + state.myClass.id + '/files/' + file.id +
-        '?token=' + encodeURIComponent(state.myToken) + (download ? '&download=1' : '');
+        '/download?token=' + encodeURIComponent(state.myToken) + (download ? '' : '&inline=1');
 }
 function showFile(file) {
     state.currentFile = file;
@@ -749,12 +753,10 @@ function uploadFile(file) {
 }
 
 // ---------- Voice (audio only, free speaking) ----------
-const RTC_CONFIG = {
-    iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
-    ]
-};
+// Every pair in the class is connected as soon as the second one joins, with a
+// two-way audio slot. Turning the mic on or off only swaps the track in that
+// slot, so listeners never depend on their own microphone.
+let rtcConfig = { iceServers: [] }; // sent by the server (STUN + TURN)
 let localStream = null;
 let micOn = false;
 let handRaised = false;
@@ -764,6 +766,14 @@ function updateMicUi() {
     const btn = $('micBtn');
     btn.classList.toggle('on', micOn);
     btn.classList.toggle('off', !micOn);
+}
+function localTrack() {
+    return localStream ? localStream.getAudioTracks()[0] : null;
+}
+function sendTrackToPeers() {
+    Object.values(voicePeers).forEach(({ sender }) => {
+        if (sender) sender.replaceTrack(localTrack()).catch(() => {});
+    });
 }
 
 async function turnMicOn() {
@@ -775,23 +785,16 @@ async function turnMicOn() {
     }
     micOn = true;
     updateMicUi();
-    // If calls already exist (mic was off), add the new track to them.
-    Object.values(voicePeers).forEach(({ pc, hasAudio }) => {
-        const track = localStream.getAudioTracks()[0];
-        if (!track) return;
-        if (hasAudio) {
-            const sender = pc.getSenders().find((s) => s.track && s.track.kind === 'audio');
-            if (sender) sender.replaceTrack(track).catch(() => {});
-        }
-    });
-    if (state.socket) state.socket.emit('voice-join');
+    sendTrackToPeers();
+    if (state.socket) state.socket.emit('voice-mic', true);
 }
 function turnMicOff() {
     if (localStream) {
         localStream.getTracks().forEach((track) => track.stop());
         localStream = null;
     }
-    if (micOn && state.socket) state.socket.emit('voice-leave');
+    sendTrackToPeers();
+    if (micOn && state.socket) state.socket.emit('voice-mic', false);
     micOn = false;
     updateMicUi();
 }
@@ -808,13 +811,9 @@ $('handBtn').addEventListener('click', () => {
 
 function getPeer(id) {
     if (voicePeers[id]) return voicePeers[id];
-    const pc = new RTCPeerConnection(RTC_CONFIG);
-    const entry = { pc, audioEl: null, hasAudio: false, makingOffer: false };
+    const pc = new RTCPeerConnection(rtcConfig);
+    const entry = { pc, audioEl: null, sender: null, caller: false, pendingIce: [] };
     voicePeers[id] = entry;
-    if (localStream) {
-        localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
-        entry.hasAudio = true;
-    }
     pc.ontrack = (event) => {
         if (!entry.audioEl) {
             entry.audioEl = document.createElement('audio');
@@ -822,7 +821,7 @@ function getPeer(id) {
             entry.audioEl.style.display = 'none';
             document.body.appendChild(entry.audioEl);
         }
-        entry.audioEl.srcObject = event.streams[0];
+        entry.audioEl.srcObject = new MediaStream([event.track]);
         entry.audioEl.play().catch(() => {});
     };
     pc.onicecandidate = (event) => {
@@ -830,22 +829,28 @@ function getPeer(id) {
             state.socket.emit('voice-ice', { to: id, candidate: event.candidate });
         }
     };
-    pc.onnegotiationneeded = async () => {
-        if (entry.makingOffer || !state.socket || !pc.remoteDescription) return;
-        try {
-            entry.makingOffer = true;
-            await pc.setLocalDescription();
-            state.socket.emit('voice-offer', { to: id, offer: pc.localDescription });
-        } catch (e) { /* renegotiation race */ } finally {
-            entry.makingOffer = false;
+    // If the network path breaks, the caller negotiates a new one.
+    pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed' && entry.caller) {
+            sendOffer(id, entry, { iceRestart: true });
         }
     };
     return entry;
 }
-function addLocalTracks(entry) {
-    if (!localStream || entry.hasAudio) return;
-    localStream.getTracks().forEach((track) => entry.pc.addTrack(track, localStream));
-    entry.hasAudio = true;
+async function sendOffer(id, entry, options) {
+    try {
+        await entry.pc.setLocalDescription(await entry.pc.createOffer(options));
+        if (state.socket) {
+            state.socket.emit('voice-offer', { to: id, offer: entry.pc.localDescription });
+        }
+    } catch (e) { console.warn('voice offer failed', e); }
+}
+function startCall(id) {
+    const entry = getPeer(id);
+    entry.caller = true;
+    entry.sender = entry.pc.addTransceiver('audio', { direction: 'sendrecv' }).sender;
+    if (localTrack()) entry.sender.replaceTrack(localTrack()).catch(() => {});
+    sendOffer(id, entry);
 }
 function closePeer(id) {
     const entry = voicePeers[id];
@@ -857,44 +862,48 @@ function closePeer(id) {
     }
     delete voicePeers[id];
 }
-async function startCall(peerId, initiator) {
-    if (!micOn || !localStream) return;
-    const entry = getPeer(peerId);
-    addLocalTracks(entry);
-    if (initiator && entry.pc.signalingState === 'stable' && !entry.pc.remoteDescription) {
-        try {
-            entry.makingOffer = true;
-            const offer = await entry.pc.createOffer();
-            await entry.pc.setLocalDescription(offer);
-            if (state.socket) {
-                state.socket.emit('voice-offer', { to: peerId, offer: entry.pc.localDescription });
-            }
-        } catch (e) { /* offer race */ } finally {
-            entry.makingOffer = false;
-        }
+// Network candidates can arrive before the remote description is applied.
+async function flushIce(entry) {
+    while (entry.pendingIce.length) {
+        try { await entry.pc.addIceCandidate(entry.pendingIce.shift()); } catch (e) { /* stale */ }
     }
 }
 async function onVoiceOffer(data) {
     const entry = getPeer(data.from);
     try {
         await entry.pc.setRemoteDescription(data.offer);
-        addLocalTracks(entry);
+        const transceiver = entry.pc.getTransceivers()[0];
+        transceiver.direction = 'sendrecv';
+        entry.sender = transceiver.sender;
+        await entry.sender.replaceTrack(localTrack());
         await entry.pc.setLocalDescription();
         if (state.socket) {
             state.socket.emit('voice-answer', { to: data.from, answer: entry.pc.localDescription });
         }
-    } catch (e) { /* stale offer */ }
+        await flushIce(entry);
+    } catch (e) { console.warn('voice answer failed', e); }
 }
 async function onVoiceAnswer(data) {
     const entry = voicePeers[data.from];
     if (!entry) return;
-    try { await entry.pc.setRemoteDescription(data.answer); } catch (e) { /* stale answer */ }
+    try {
+        await entry.pc.setRemoteDescription(data.answer);
+        await flushIce(entry);
+    } catch (e) { /* stale answer */ }
 }
 async function onVoiceIce(data) {
+    // A candidate never arrives before its offer on the same socket.
     const entry = voicePeers[data.from];
     if (!entry) return;
-    try { await entry.pc.addIceCandidate(data.candidate); } catch (e) { /* stale candidate */ }
+    entry.pendingIce.push(data.candidate);
+    if (entry.pc.remoteDescription) await flushIce(entry);
 }
+// If the browser blocked autoplay, any tap on the page starts the audio.
+document.addEventListener('click', () => {
+    Object.values(voicePeers).forEach(({ audioEl }) => {
+        if (audioEl && audioEl.paused) audioEl.play().catch(() => {});
+    });
+});
 
 // ---------- Start ----------
 applyLang();

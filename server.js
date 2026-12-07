@@ -28,6 +28,18 @@ const TEACHER_PASSWORD = process.env.TEACHER_PASSWORD || 'sana1405';
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB per file
 const MAX_MESSAGES_KEPT = 500;
 
+// Voice servers. STUN alone fails on many mobile and school networks; a TURN
+// server relays the audio there. Set these three variables (see TURN-SETUP.txt).
+const TURN_URLS = String(process.env.TURN_URLS || '').split(',').map((u) => u.trim()).filter(Boolean);
+const ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+if (TURN_URLS.length) {
+    ICE_SERVERS.push({
+        urls: TURN_URLS,
+        username: process.env.TURN_USERNAME || '',
+        credential: process.env.TURN_CREDENTIAL || ''
+    });
+}
+
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -389,6 +401,12 @@ io.on('connection', (socket) => {
         lines: cls.lines,
         currentFile: cls.currentFile
     });
+    // Voice: the newcomer connects to everyone already in the class. TURN
+    // credentials are only sent here, to people who passed the checks above.
+    socket.emit('voice-peers', {
+        iceServers: ICE_SERVERS,
+        peers: [...cls.participants.keys()].filter((id) => id !== socket.id).map((id) => ({ id }))
+    });
     broadcastParticipants(cls);
 
     // Public chat (this class only)
@@ -482,15 +500,6 @@ io.on('connection', (socket) => {
     // Audio signaling (WebRTC mesh, audio only). The server only relays
     // signals inside this class room; audio flows browser to browser and
     // is never recorded or stored.
-    socket.on('voice-join', () => {
-        me.micOn = true;
-        const peers = [...cls.participants.entries()]
-            .filter(([id]) => id !== socket.id)
-            .map(([id, p]) => ({ id, name: p.name }));
-        socket.emit('voice-peers', peers);
-        socket.to(roomName(cls.id)).emit('voice-peer-joined', { id: socket.id, name: me.name });
-        broadcastParticipants(cls);
-    });
     socket.on('voice-offer', (data) => {
         if (!data || !cls.participants.has(data.to)) return;
         io.to(data.to).emit('voice-offer', { from: socket.id, offer: data.offer });
@@ -507,12 +516,6 @@ io.on('connection', (socket) => {
         me.micOn = !!on;
         broadcastParticipants(cls);
     });
-    socket.on('voice-leave', () => {
-        me.micOn = false;
-        socket.to(roomName(cls.id)).emit('voice-peer-left', { id: socket.id });
-        broadcastParticipants(cls);
-    });
-
     socket.on('disconnect', () => {
         cls.participants.delete(socket.id);
         socket.to(roomName(cls.id)).emit('voice-peer-left', { id: socket.id });
@@ -521,5 +524,6 @@ io.on('connection', (socket) => {
 });
 
 server.listen(PORT, () => {
+    if (!TURN_URLS.length) console.log('Warning: TURN_URLS is not set; voice may fail on some networks.');
     console.log(APP_NAME + ' running on http://localhost:' + PORT);
 });

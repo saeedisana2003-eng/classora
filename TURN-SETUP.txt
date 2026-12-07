@@ -1,0 +1,53 @@
+راه‌اندازی سرور TURN برای صدای کلاس
+====================================
+
+کد برنامه آماده است، ولی تا وقتی یک سرور TURN نداشته باشی و سه متغیر
+زیر را تنظیم نکنی، مشکل وصل نشدن صدا روی بعضی شبکه‌ها حل نمی‌شود.
+سرور TURN را نمی‌شود روی Render گذاشت؛ یک سرور مجازی (VPS) با IP
+عمومی لازم است. اگر کاربرها در ایران هستند، VPS داخل ایران بگیر.
+
+1) روی VPS (اوبونتو):
+   sudo apt update && sudo apt install coturn
+
+2) فایل /etc/turnserver.conf را با این محتوا جایگزین کن
+   (YOUR_PASSWORD را با یک رمز طولانی عوض کن):
+
+listening-port=3478
+fingerprint
+lt-cred-mech
+realm=classora
+user=classora:YOUR_PASSWORD
+min-port=49152
+max-port=65535
+no-cli
+no-multicast-peers
+denied-peer-ip=0.0.0.0-0.255.255.255
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=127.0.0.0-127.255.255.255
+denied-peer-ip=169.254.0.0-169.254.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+
+   اگر IP عمومی مستقیم روی کارت شبکه سرور نیست (NAT)، این را هم اضافه کن:
+external-ip=PUBLIC_IP/PRIVATE_IP
+
+3) اجرا:
+   sudo systemctl enable coturn
+   sudo systemctl restart coturn
+
+4) در فایروال سرور و پنل VPS این پورت‌ها را باز کن:
+   3478 (UDP و TCP) و 49152 تا 65535 (UDP)
+
+5) در Render، بخش Environment:
+   TURN_URLS = turn:PUBLIC_IP:3478?transport=udp,turn:PUBLIC_IP:3478?transport=tcp
+   TURN_USERNAME = classora
+   TURN_CREDENTIAL = YOUR_PASSWORD
+
+6) تست: با یک گوشی روی اینترنت موبایل و یک کامپیوتر روی وای‌فای وارد
+   یک کلاس شو و صدا را در هر دو جهت امتحان کن.
+
+به‌جای VPS می‌شود از سرویس TURN آماده هم استفاده کرد؛ آدرس، نام کاربری
+و رمز ثابتی که می‌دهد را در همین سه متغیر بگذار.
+
+نکته: بعضی شبکه‌های خیلی محدود فقط پورت 443 با TLS را باز می‌گذارند.
+برای آن‌ها باید روی coturn دامنه و گواهی TLS هم تنظیم شود (turns:).
