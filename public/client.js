@@ -476,14 +476,12 @@ function renderPeople() {
         if (state.me && state.me.role === 'teacher' && person.role === 'student') {
             const box = document.createElement('span');
             box.className = 'spacer';
-            if (person.micOn) {
-                const mute = document.createElement('button');
-                mute.className = 'mini-btn mute';
-                mute.title = t('muteStudent');
-                mute.innerHTML = MIC_OFF_SVG;
-                mute.addEventListener('click', () => state.socket.emit('mute-participant', person.id));
-                box.appendChild(mute);
-            }
+            const mute = document.createElement('button');
+            mute.className = 'mini-btn mute';
+            mute.title = t('muteStudent');
+            mute.innerHTML = MIC_OFF_SVG;
+            mute.addEventListener('click', () => state.socket.emit('mute-participant', person.id));
+            box.appendChild(mute);
             const kick = document.createElement('button');
             kick.className = 'mini-btn kick';
             kick.title = t('kickStudent');
@@ -819,10 +817,13 @@ function getPeer(id) {
     }
     pc.ontrack = (event) => {
         if (!entry.audioEl) {
-            entry.audioEl = new Audio();
+            entry.audioEl = document.createElement('audio');
             entry.audioEl.autoplay = true;
+            entry.audioEl.style.display = 'none';
+            document.body.appendChild(entry.audioEl);
         }
         entry.audioEl.srcObject = event.streams[0];
+        entry.audioEl.play().catch(() => {});
     };
     pc.onicecandidate = (event) => {
         if (event.candidate && state.socket) {
@@ -830,7 +831,7 @@ function getPeer(id) {
         }
     };
     pc.onnegotiationneeded = async () => {
-        if (entry.makingOffer || !state.socket) return;
+        if (entry.makingOffer || !state.socket || !pc.remoteDescription) return;
         try {
             entry.makingOffer = true;
             await pc.setLocalDescription();
@@ -850,15 +851,27 @@ function closePeer(id) {
     const entry = voicePeers[id];
     if (!entry) return;
     try { entry.pc.close(); } catch (e) { /* already closed */ }
-    if (entry.audioEl) entry.audioEl.srcObject = null;
+    if (entry.audioEl) {
+        entry.audioEl.srcObject = null;
+        entry.audioEl.remove();
+    }
     delete voicePeers[id];
 }
 async function startCall(peerId, initiator) {
     if (!micOn || !localStream) return;
     const entry = getPeer(peerId);
     addLocalTracks(entry);
-    if (initiator && entry.pc.signalingState === 'stable' && !entry.pc.localDescription) {
-        // onnegotiationneeded sends the offer once tracks exist.
+    if (initiator && entry.pc.signalingState === 'stable' && !entry.pc.remoteDescription) {
+        try {
+            entry.makingOffer = true;
+            const offer = await entry.pc.createOffer();
+            await entry.pc.setLocalDescription(offer);
+            if (state.socket) {
+                state.socket.emit('voice-offer', { to: peerId, offer: entry.pc.localDescription });
+            }
+        } catch (e) { /* offer race */ } finally {
+            entry.makingOffer = false;
+        }
     }
 }
 async function onVoiceOffer(data) {

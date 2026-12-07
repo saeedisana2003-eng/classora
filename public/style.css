@@ -40,6 +40,7 @@ body {
 }
 
 .hidden { display: none !important; }
+input[hidden] { display: none !important; }
 .muted { color: var(--muted); }
 .error { color: var(--danger); font-size: 14px; margin: 4px 0 10px; }
 

@@ -285,6 +285,9 @@ app.get('/api/classes/:id/files', requireMember, (req, res) => {
 });
 
 app.post('/api/classes/:id/files', requireMember, upload.single('file'), (req, res) => {
+    if (req.member.role !== 'teacher') {
+        return res.status(403).json({ error: 'فقط معلم می‌تواند فایل آپلود کند.' });
+    }
     if (!req.cls.active && req.member.role !== 'teacher') {
         return res.status(403).json({ error: 'این کلاس بسته است.' });
     }
